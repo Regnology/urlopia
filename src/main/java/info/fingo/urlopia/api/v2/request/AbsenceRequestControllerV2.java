@@ -6,6 +6,8 @@ import info.fingo.urlopia.config.authentication.oauth.OAuthUserIdInterceptor;
 import info.fingo.urlopia.config.persistance.filter.Filter;
 import info.fingo.urlopia.request.RequestInput;
 import info.fingo.urlopia.request.RequestService;
+import info.fingo.urlopia.request.RequestType;
+import info.fingo.urlopia.request.absence.VacationLeaveAbsence;
 import info.fingo.urlopia.request.absence.SpecialAbsence;
 import info.fingo.urlopia.request.absence.SpecialAbsenceRequestInput;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,18 @@ public class AbsenceRequestControllerV2 {
 
     private final RequestService requestService;
 
+    @RolesAllowed("ROLES_ADMIN")
+    @PostMapping(value = "/vacation-leave-absence", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public RequestsOutput createVacationLeaveAbsenceForAnyone(@RequestBody VacationLeaveAbsence vacationLeaveAbsence) {
+        var requesterId = vacationLeaveAbsence.requesterId();
+        var requestInput = new RequestInput();
+        requestInput.setStartDate(vacationLeaveAbsence.startDate());
+        requestInput.setEndDate(vacationLeaveAbsence.endDate());
+        requestInput.setType(RequestType.NORMAL);
+        var request = requestService.create(requesterId, requestInput, false);
+        return RequestsOutput.fromRequest(request);
+    }
 
     @RolesAllowed("ROLES_ADMIN")
     @PostMapping(value = "/special-absence", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -41,7 +55,7 @@ public class AbsenceRequestControllerV2 {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public RequestsOutput create(@RequestBody RequestInput input,
-                                    HttpServletRequest httpRequest) {
+                                 HttpServletRequest httpRequest) {
         var authenticatedId = (Long) httpRequest.getAttribute(OAuthUserIdInterceptor.USER_ID_ATTRIBUTE);
         var request = requestService.create(authenticatedId, input);
         request = requestService.getById(request.getId());
