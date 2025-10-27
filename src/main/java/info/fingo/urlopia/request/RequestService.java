@@ -103,9 +103,13 @@ public class RequestService {
     }
 
     public Request create(Long userId, BaseRequestInput requestInput) {
+        return create(userId, requestInput, true);
+    }
+
+    public Request create(Long userId, BaseRequestInput requestInput, boolean applyPastDateRestriction) {
         var type = requestInput.getType();
 
-        if (type != RequestType.SPECIAL) {
+        if (type != RequestType.SPECIAL && applyPastDateRestriction) {
             ensureRequestIsNotTooFarInThePast(requestInput.getStartDate());
         }
 
@@ -212,8 +216,8 @@ public class RequestService {
         float workingHours = request.getWorkingDays() * request.getRequester().getWorkTime();
         var formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         var term = String.format("%s - %s",
-                                 startDate.format(formatter),
-                                 endDate.format(formatter));
+                startDate.format(formatter),
+                endDate.format(formatter));
         historyLogService.create(request, -workingHours, term, request.getRequester().getId(), deciderId);
     }
 

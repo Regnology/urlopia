@@ -16,6 +16,7 @@ import styles from './AddAbsenceForm.module.scss';
 const KEY = 'selection';
 const DEFAULT_REASON = 'ADDITIONAL_CARE_ALLOWANCE_PANDEMIC';
 const POST_ABSENCE_URL = '/absence-requests/special-absence'
+const POST_VACATION_LEAVE_ABSENCE_URL = '/absence-requests/vacation-leave-absence'
 
 export const AddAbsenceForm = ({show, onHide, userId, fullName}) => {
     const [, absenceHistoryDispatch] = useAbsenceHistory();
@@ -46,18 +47,34 @@ export const AddAbsenceForm = ({show, onHide, userId, fullName}) => {
         const startDate = formatDate(selectedRange[0].startDate);
         const endDate = formatDate(selectedRange[0].endDate);
 
-        sendPostRequest(POST_ABSENCE_URL, {
-            requesterId: userId,
-            startDate,
-            endDate,
-            reason: selectedReason,
-        }).then(() => {
-            fetchRecentUserAbsenceHistory(absenceHistoryDispatch, userId);
-            pushSuccessNotification("Pomyślnie dodano nieobecność wybranemu użytkownikowi")
-            onHide();
-        }).catch(error => {
-            console.log('err: ', error);
-        })
+        if (selectedReason === 'PAID_LEAVE') {
+            sendPostRequest(POST_VACATION_LEAVE_ABSENCE_URL, {
+                requesterId: userId,
+                startDate,
+                endDate,
+            }).then(() => {
+                fetchRecentUserAbsenceHistory(absenceHistoryDispatch, userId);
+                pushSuccessNotification("Pomyślnie dodano urlop płatny wybranemu użytkownikowi. Należy teraz zaakceptować " +
+                    "go w panelu administratora.")
+                onHide();
+            }).catch(error => {
+                console.log('err: ', error);
+            })
+
+        } else {
+            sendPostRequest(POST_ABSENCE_URL, {
+                requesterId: userId,
+                startDate,
+                endDate,
+                reason: selectedReason,
+            }).then(() => {
+                fetchRecentUserAbsenceHistory(absenceHistoryDispatch, userId);
+                pushSuccessNotification("Pomyślnie dodano nieobecność wybranemu użytkownikowi")
+                onHide();
+            }).catch(error => {
+                console.log('err: ', error);
+            })
+        }
     }
 
     return (
@@ -85,6 +102,7 @@ export const AddAbsenceForm = ({show, onHide, userId, fullName}) => {
                     <option value='BLOOD_DONATION_PANDEMIC'>Oddawanie krwi podczas pandemii</option>
                     <option value='BLOOD_DONATION'>Oddawanie krwi</option>
                     <option value='DELEGATION'>Delegacja</option>
+                    <option value='PAID_LEAVE'>Urlop płatny</option>
                     <option value='UNPAID_LEAVE'>Urlop bezpłatny</option>
                     <option value='PARENTAL_LEAVE'>Urlop rodzicielski</option>
                     <option value='MATERNITY_LEAVE'>Urlop macierzyński</option>
